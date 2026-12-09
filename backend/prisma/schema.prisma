@@ -1,0 +1,347 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model booking_groups {
+  booking_group_id Int                            @id @default(autoincrement())
+  user_id          Int
+  total_price      Decimal                        @default(0.00) @db.Decimal(12, 2)
+  payment_status   booking_groups_payment_status? @default(pending)
+  created_at       DateTime?                      @default(now()) @db.DateTime(0)
+  updated_at       DateTime?                      @default(now()) @db.DateTime(0)
+  bookings         bookings[]
+  user             users                          @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+}
+
+model booking_services {
+  booking_service_id Int       @id @default(autoincrement())
+  booking_id         Int
+  service_id         Int
+  quantity           Int       @default(1)
+  price              Decimal   @db.Decimal(10, 2)
+  note               String?   @db.Text
+  created_at         DateTime? @default(now()) @db.Timestamp(0)
+  updated_at         DateTime? @default(now()) @db.Timestamp(0)
+
+  booking bookings @relation(fields: [booking_id], references: [booking_id], onDelete: Cascade)
+  service services @relation(fields: [service_id], references: [service_id], onDelete: Restrict)
+}
+
+model bookings {
+  booking_id       Int                      @id @default(autoincrement())
+  user_id          Int?
+  room_id          Int
+  check_in_date    DateTime                 @db.Date
+  check_out_date   DateTime                 @db.Date
+  adults           Int                      @default(1)
+  children         Int                      @default(0)
+  total_price      Decimal                  @db.Decimal(10, 2)
+  booking_status   bookings_booking_status? @default(pending)
+  guest_first_name String                   @db.VarChar(50)
+  guest_last_name  String                   @db.VarChar(50)
+  guest_email      String                   @db.VarChar(100)
+  guest_phone      String                   @db.VarChar(20)
+  special_requests String?                  @db.Text
+  promotion_id     Int?
+  created_at       DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?                @default(now()) @db.Timestamp(0)
+  hold_expired_at  DateTime?                @db.DateTime(0)
+  booking_group_id Int?
+  order_id         Int?
+
+  user             users?              @relation(fields: [user_id], references: [user_id], onDelete: SetNull)
+  room             rooms               @relation(fields: [room_id], references: [room_id], onDelete: Restrict)
+  promotion        promotions?         @relation(fields: [promotion_id], references: [promotion_id], onDelete: SetNull)
+  group            booking_groups?     @relation(fields: [booking_group_id], references: [booking_group_id], onDelete: SetNull)
+  order            orders?             @relation(fields: [order_id], references: [order_id], onDelete: SetNull)
+  booking_services booking_services[]
+  booking_history  booking_history[]
+}
+
+model orders {
+  order_id              Int                      @id @default(autoincrement())
+  order_code            Int                      @unique(map: "orders_pk_2")
+  status                orders_status            @default(pending)
+  amount                Decimal                  @default(0.00) @db.Decimal(10, 2)
+  user_id               Int
+  payment_method        orders_payment_method    @default(cash)
+  payment_status        orders_payment_status    @default(pending)
+  created_at            DateTime                 @default(now()) @db.Timestamp(0)
+  updated_by            DateTime                 @default(now()) @db.Timestamp(0)
+  expired_at            DateTime
+
+  bookings              bookings[]
+  user                  users                    @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+  payment_transactions  payment_transactions[]
+}
+
+model promotions {
+  promotion_id      Int              @id @default(autoincrement())
+  promotion_code    String           @unique(map: "promotion_code") @db.VarChar(50)
+  promotion_name    String           @db.VarChar(100)
+  description       String?          @db.Text
+  promotion_type    promotion_type   @default(percentage)
+  discount_value    Decimal          @db.Decimal(10, 2)
+  start_date        DateTime         @db.DateTime(0)
+  end_date          DateTime         @db.DateTime(0)
+  is_active         Boolean?         @default(true)
+  created_at        DateTime?        @default(now()) @db.Timestamp(0)
+  updated_at        DateTime?        @default(now()) @db.Timestamp(0)
+
+  room_promotions   room_promotions[]
+  user_promotions   user_promotions[]
+  bookings          bookings[]
+}
+
+model services {
+  service_id       Int                   @id @default(autoincrement())
+  service_name     String                @db.VarChar(100)
+  description      String?               @db.Text
+  price            Decimal               @db.Decimal(10, 2)
+  is_active        Boolean?              @default(true)
+  service_type     services_service_type
+  created_at       DateTime?             @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?             @default(now()) @db.Timestamp(0)
+
+  room_services    room_services[]
+  booking_services booking_services[]
+}
+
+model room_types {
+  room_type_id     Int                @id @default(autoincrement())
+  type_name        String             @db.VarChar(50)
+  description      String?            @db.Text
+  max_occupancy    Int
+  base_price       Decimal            @db.Decimal(10, 2)
+  created_at       DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?          @default(now()) @db.Timestamp(0)
+  is_active        Boolean            @default(true)
+  max_adult        Int?
+  max_children     Int?
+  
+  rooms            rooms[]
+  room_type_images room_type_images[]
+  room_services    room_services[]    @relation("RoomTypeServices")
+  room_promotions  room_promotions[]
+}
+
+model room_services {
+  room_service_id Int       @id @default(autoincrement())
+  room_type_id    Int
+  service_id      Int
+  is_included     Boolean?  @default(false)
+  created_at      DateTime? @default(now()) @db.Timestamp(0)
+  updated_at      DateTime? @default(now()) @db.Timestamp(0)
+
+  room_type room_types @relation("RoomTypeServices", fields: [room_type_id], references: [room_type_id], onDelete: Cascade)
+  service   services   @relation(fields: [service_id], references: [service_id], onDelete: Restrict)
+
+  @@unique([room_type_id, service_id])
+}
+
+model rooms {
+  room_id         Int           @id @default(autoincrement())
+  room_number     String        @unique(map: "room_number") @db.VarChar(20)
+  room_type_id    Int
+  floor           Int
+  status          rooms_status? @default(available)
+  is_active       Boolean?      @default(true)
+  created_at      DateTime?     @default(now()) @db.Timestamp(0)
+  updated_at      DateTime?     @default(now()) @db.Timestamp(0)
+
+  room_type  room_types  @relation(fields: [room_type_id], references: [room_type_id], onDelete: Restrict)
+  bookings   bookings[]
+  room_holds room_hold[]
+}
+
+model room_hold {
+  room_hold_id   Int       @id @default(autoincrement())
+  room_id        Int
+  check_in_date  DateTime  @db.Date
+  check_out_date DateTime  @db.Date
+  expired_at     DateTime  @db.DateTime(6)
+  hold_by_id     Int?
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  room         rooms  @relation(fields: [room_id], references: [room_id], onDelete: Cascade)
+  hold_by_user users? @relation(fields: [hold_by_id], references: [user_id], onDelete: SetNull)
+}
+
+model user_promotions {
+  user_promotion_id Int       @id @default(autoincrement())
+  user_id           Int
+  promotion_id      Int
+  condition_id      Int?
+  is_used           Boolean?  @default(false)
+  created_at        DateTime? @default(now()) @db.Timestamp(0)
+  used_at           DateTime? @db.Timestamp(0)
+
+  user      users            @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  promotion promotions       @relation(fields: [promotion_id], references: [promotion_id], onDelete: Cascade)
+  condition user_conditions? @relation(fields: [condition_id], references: [condition_id], onDelete: SetNull)
+}
+
+model user_conditions {
+  condition_id    Int                        @id @default(autoincrement())
+  condition_name  String                     @db.VarChar(100)
+  description     String?                    @db.Text
+  min_bookings    Int?
+  min_total_spent Decimal?                   @db.Decimal(10, 2)
+  user_type       user_conditions_user_type?
+  created_at      DateTime?                  @default(now()) @db.Timestamp(0)
+  updated_at      DateTime?                  @default(now()) @db.Timestamp(0)
+
+  user_promotions user_promotions[]
+}
+
+model users {
+  user_id       Int         @id @default(autoincrement())
+  username      String      @unique(map: "username") @db.VarChar(50)
+  password      String?     @db.VarChar(255)
+  email         String      @unique(map: "email") @db.VarChar(100)
+  first_name    String      @db.VarChar(50)
+  last_name     String      @db.VarChar(50)
+  phone_number  String      @unique(map: "phone_number") @db.VarChar(20)
+  address       String?     @db.Text
+  date_of_birth DateTime?   @db.Date
+  is_active     Boolean?    @default(true)
+  role          users_role? @default(user)
+  created_at    DateTime?   @default(now()) @db.Timestamp(0)
+  updated_at    DateTime?   @default(now()) @db.Timestamp(0)
+
+  bookings        bookings[]
+  booking_groups  booking_groups[]
+  orders          orders[]
+  user_promotions user_promotions[]
+  room_hold       room_hold[]
+  booking_history booking_history[]
+}
+
+model room_promotions {
+  room_promotion_id Int       @id @default(autoincrement())
+  room_type_id      Int
+  promotion_id      Int
+  created_at        DateTime? @default(now()) @db.Timestamp(0)
+  updated_at        DateTime? @default(now()) @db.Timestamp(0)
+
+  room_type room_types  @relation(fields: [room_type_id], references: [room_type_id], onDelete: Cascade)
+  promotion promotions @relation(fields: [promotion_id], references: [promotion_id], onDelete: Cascade)
+
+  @@unique([room_type_id, promotion_id])
+}
+
+model room_type_images {
+  image_id      Int       @id @default(autoincrement())
+  room_type_id  Int
+  image_url     String    @db.VarChar(255)
+  image_name    String    @db.VarChar(100)
+  image_size    Int?
+  is_primary    Boolean   @default(false)
+  display_order Int       @default(0)
+  created_at    DateTime? @default(now()) @db.Timestamp(0)
+
+  room_type room_types @relation(fields: [room_type_id], references: [room_type_id], onDelete: Cascade)
+}
+
+// Bảng lưu lịch sử thay đổi trạng thái booking
+model booking_history {
+  history_id     Int                      @id @default(autoincrement())
+  booking_id     Int
+  old_status     bookings_booking_status?
+  new_status     bookings_booking_status
+  changed_by     Int?
+  change_reason  String?                  @db.Text
+  created_at     DateTime                 @default(now()) @db.Timestamp(0)
+
+  booking       bookings @relation(fields: [booking_id], references: [booking_id], onDelete: Cascade)
+  changed_by_user users? @relation(fields: [changed_by], references: [user_id], onDelete: SetNull)
+}
+
+// Bảng lưu lịch sử giao dịch thanh toán
+model payment_transactions {
+  transaction_id     Int                         @id @default(autoincrement())
+  order_id           Int
+  transaction_code   String                      @unique @db.VarChar(100)
+  amount             Decimal                     @db.Decimal(10, 2)
+  payment_method     orders_payment_method
+  transaction_status payment_transaction_status  @default(pending)
+  payment_gateway    String?                     @db.VarChar(50)
+  gateway_response   String?                     @db.Text
+  paid_at            DateTime?                   @db.Timestamp(0)
+  created_at         DateTime                    @default(now()) @db.Timestamp(0)
+
+  order orders @relation(fields: [order_id], references: [order_id], onDelete: Cascade)
+}
+
+enum booking_groups_payment_status {
+  pending
+  paid
+}
+
+enum rooms_status {
+  available
+  occupied
+  maintenance
+}
+
+enum services_service_type {
+  room
+  additional
+}
+
+enum user_conditions_user_type {
+  new
+  regular
+  vip
+}
+
+enum bookings_booking_status {
+  pending
+  confirmed
+  checked_in
+  checked_out
+  cancelled
+  completed
+}
+
+enum users_role {
+  admin
+  user
+  guest
+}
+
+enum orders_status {
+  pending
+  confirmed
+  cancelled
+}
+
+enum orders_payment_method {
+  cash
+  bank_transfer
+}
+
+enum orders_payment_status {
+  pending
+  paid
+  failed
+  partial
+}
+
+enum payment_transaction_status {
+  pending
+  success
+  failed
+  refunded
+}
+
+enum promotion_type {
+  percentage
+  fixed_amount
+  free_service
+}

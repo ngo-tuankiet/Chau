@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep secrets out of Git)
+.env
+.env.*
+!.env.example
+
+# Nuxt / Frontend build & cache
+.nuxt/
+.output/
+.data/
+.nitro/
+.cache/
+dist/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# IDE / OS
+.idea/
+.fleet/
+.DS_Store
+Thumbs.db
+backend/.vscode/
+
+# Local tunnel binary
+backend/ngrok-v3-stable-windows-amd64/
