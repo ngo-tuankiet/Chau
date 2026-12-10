@@ -25,6 +25,10 @@ exports.createRoomType = async (req , res ) => {
     type_name,
     description,
     base_price,
+    floor_price,
+    auto_discount_enabled,
+    vacancy_threshold,
+    auto_discount_percent,
     max_occupancy,
     max_adult,
     max_children,
@@ -129,9 +133,13 @@ exports.createRoomType = async (req , res ) => {
       type_name,
       description,
       base_price: Number(base_price),
+      floor_price,
+      auto_discount_enabled: auto_discount_enabled === "false" ? false : Boolean(auto_discount_enabled ?? true),
+      vacancy_threshold,
+      auto_discount_percent,
       max_occupancy: maxO,
       max_adult: maxA,
-      max_children: maxA,
+      max_children: maxC,
       images,
       serviceIds,
     });
@@ -213,6 +221,11 @@ exports.updateRoomType = async (req, res) => {
       type_name,
       description,
       base_price,
+      floor_price,
+      auto_discount_enabled,
+      vacancy_threshold,
+      auto_discount_percent,
+      is_active,
       max_occupancy,
       max_adult,
       max_children,
@@ -229,6 +242,11 @@ exports.updateRoomType = async (req, res) => {
     if (typeof type_name !== "undefined") textData.type_name = type_name;
     if (typeof description !== "undefined") textData.description = description;
     if (typeof base_price !== "undefined") textData.base_price = Number(base_price);
+    if (typeof floor_price !== "undefined") textData.floor_price = floor_price === "" || floor_price === null ? null : Number(floor_price);
+    if (typeof auto_discount_enabled !== "undefined") textData.auto_discount_enabled = auto_discount_enabled === "false" ? false : Boolean(auto_discount_enabled);
+    if (typeof vacancy_threshold !== "undefined" && vacancy_threshold !== "") textData.vacancy_threshold = Number(vacancy_threshold);
+    if (typeof auto_discount_percent !== "undefined" && auto_discount_percent !== "") textData.auto_discount_percent = Number(auto_discount_percent);
+    if (typeof is_active !== "undefined") textData.is_active = is_active === "false" ? false : Boolean(is_active);
     if (typeof max_occupancy !== "undefined") textData.max_occupancy = Number(max_occupancy);
     if (typeof max_adult !== "undefined") textData.max_adult = Number(max_adult);
     if (typeof max_children !== "undefined") textData.max_children = Number(max_children);

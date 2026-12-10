@@ -1,6 +1,7 @@
 const signatureUtils  = require ("../../utils/signature.util");
 const OrderModel  = require("../../models/order.model");
 const payOS = require("../../config/payos.config");
+const prisma = require("../../config/prisma.config");
 
 exports.payOSWebhook = async (req, res ) => {
 try {
@@ -16,7 +17,24 @@ const { orderCode, code } = data;
         const order = await OrderModel.updateByCode(orderCode, {
         status: "confirmed",
         payment_status: "paid",
-      });    
+      });
+        await prisma.bookings.updateMany({
+          where: { order_id: order.order_id },
+          data: { booking_status: "confirmed" },
+        });
+        const orderBookings = await prisma.bookings.findMany({
+          where: { order_id: order.order_id },
+          select: { room_id: true, check_in_date: true, check_out_date: true, user_id: true },
+        });
+        for (const b of orderBookings) {
+          await prisma.room_hold.deleteMany({
+            where: {
+              room_id: b.room_id,
+              check_in_date: b.check_in_date,
+              check_out_date: b.check_out_date,
+            },
+          });
+        }
     }
     return res.status(200).json({success:true,});
 }catch (error) {

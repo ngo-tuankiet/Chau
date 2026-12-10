@@ -58,7 +58,7 @@
       </div>
 
       <NuxtLink 
-        :to="`/rooms/${room.room_type_id}`"
+        :to="roomDetailLink"
         class="btn btn-primary w-full"
       >
         Xem chi tiết & Đặt phòng
@@ -73,6 +73,17 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const route = useRoute();
+
+const roomDetailLink = computed(() => {
+  const query: Record<string, string> = {};
+  if (route.query.checkIn) query.checkIn = String(route.query.checkIn);
+  if (route.query.checkOut) query.checkOut = String(route.query.checkOut);
+  if (route.query.adults) query.adults = String(route.query.adults);
+  if (route.query.children !== undefined && route.query.children !== '') query.children = String(route.query.children);
+  if (route.query.quantity) query.quantity = String(route.query.quantity);
+  return { path: `/rooms/${props.room.room_type_id}`, query };
+});
 
 const getImageUrl = (imagePath: string) => {
   if (!imagePath) return 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800';

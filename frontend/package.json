@@ -19,6 +19,7 @@
     "vue-router": "latest"
   },
   "devDependencies": {
+    "@iconify-json/mdi": "^1.2.3",
     "@nuxtjs/tailwindcss": "^6.11.4",
     "@types/node": "^22.0.0",
     "autoprefixer": "^10.4.17",

@@ -3,7 +3,10 @@ const cors = require("cors");
 const path = require("path");
 const app = express();
 const dotenv = require("dotenv");
+const cron = require("node-cron");
 const prisma = require("./config/prisma.config");
+const OrderModel = require("./models/order.model");
+const RoomModel = require("./models/room.model");
 const roomType = require("./routes/booking.router/roomType.route");
 const roomTypeImage = require("./routes/booking.router/roomTypeImage.route");
 const authRoutes = require("./routes/authRoutes");
@@ -59,6 +62,26 @@ const startServer = async () => {
 
     app.listen(PORT, () => {
       console.log(`Server đang chạy trên cổng ${PORT}`);
+    });
+
+    cron.schedule("* * * * *", async () => {
+      try {
+        const expiredOrders = await OrderModel.findExpiredBankTransfer();
+        if (expiredOrders.length > 0) {
+          const orderIds = expiredOrders.map((o) => o.order_id);
+          await OrderModel.updateCancelByIds(orderIds);
+          await prisma.bookings.updateMany({
+            where: {
+              order_id: { in: orderIds },
+              booking_status: "pending",
+            },
+            data: { booking_status: "cancelled" },
+          });
+        }
+        await RoomModel.clearExpiredHold();
+      } catch (err) {
+        console.error("Lỗi cron:", err);
+      }
     });
   } catch (error) {
     console.error(" Khởi động server thất bại: ", error);

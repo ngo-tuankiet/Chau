@@ -104,12 +104,6 @@ export const useApi = () => {
       method: 'GET',
     }),
 
-    uploadRoomTypeImages: (roomTypeId: number, formData: FormData) => apiCall(`/room-types/${roomTypeId}/images`, {
-      method: 'POST',
-      body: formData,
-      headers: {}, // Let browser set content-type for FormData
-    }),
-
     // Booking APIs
     previewBooking: (data: any) => apiCall('/bookings2/preview', {
       method: 'POST',

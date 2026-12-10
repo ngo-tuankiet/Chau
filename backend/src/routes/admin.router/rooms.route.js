@@ -1,6 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const roomsController = require("../../controllers/admin.controller/rooms.controller");
+const { verifyToken, authorizeRoles } = require("../../middlewares/authMiddleware");
+
+router.use(verifyToken);
+router.use(authorizeRoles("admin"));
 
 // Get all rooms
 router.get("/", roomsController.getAllRooms);

@@ -32,3 +32,16 @@ exports.findAllAdditional = async () => {
     },
   });
 };
+
+exports.findIncludedServiceIds = async (room_type_id) => {
+  const rows = await prisma.room_services.findMany({
+    where: {
+      room_type_id: Number(room_type_id),
+      is_included: true,
+    },
+    select: {
+      service_id: true,
+    },
+  });
+  return new Set(rows.map((r) => r.service_id));
+};

@@ -2,6 +2,10 @@ const express = require("express");
 const router = express.Router();
 const roomTypeController = require("../../controllers/admin.controller/room_type.controller");
 const {uploadMultiple, handleUploadError} =  require ("../../middlewares/multer.middleware");
+const { verifyToken, authorizeRoles } = require("../../middlewares/authMiddleware");
+
+router.use(verifyToken);
+router.use(authorizeRoles("admin"));
 router.get("/", roomTypeController.getAllRoomTypes);
 router.get("/:id", roomTypeController.getAllRoomTypeById);
 router.get("/name/:name", roomTypeController.getRoomTypeByName);

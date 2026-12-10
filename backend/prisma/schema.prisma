@@ -117,8 +117,12 @@ model room_types {
   type_name        String             @db.VarChar(50)
   description      String?            @db.Text
   max_occupancy    Int
-  base_price       Decimal            @db.Decimal(10, 2)
-  created_at       DateTime?          @default(now()) @db.Timestamp(0)
+  base_price            Decimal            @db.Decimal(10, 2)
+  floor_price           Decimal?           @db.Decimal(10, 2)
+  auto_discount_enabled Boolean            @default(true)
+  vacancy_threshold     Int                @default(70)
+  auto_discount_percent Decimal            @default(10.00) @db.Decimal(5, 2)
+  created_at            DateTime?          @default(now()) @db.Timestamp(0)
   updated_at       DateTime?          @default(now()) @db.Timestamp(0)
   is_active        Boolean            @default(true)
   max_adult        Int?

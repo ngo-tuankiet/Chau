@@ -177,11 +177,11 @@ const loading = ref(true);
 
 const selectedImage = ref('');
 
-const checkIn = ref('');
-const checkOut = ref('');
-const quantity = ref(1);
-const adults = ref(2);
-const children = ref(0);
+const checkIn = ref((route.query.checkIn as string) || '');
+const checkOut = ref((route.query.checkOut as string) || '');
+const quantity = ref(Number(route.query.quantity) || 1);
+const adults = ref(Number(route.query.adults) || 2);
+const children = ref(route.query.children !== undefined ? Number(route.query.children) : 0);
 
 // Fetch room details từ API
 const fetchRoomDetails = async () => {

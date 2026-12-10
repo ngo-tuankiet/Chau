@@ -2,11 +2,11 @@ const express = require("express");
 const router = express.Router();
 const bookingsController = require("../../controllers/admin.controller/bookings.controller");
 const bookingServicesController = require("../../controllers/admin.controller/booking_services.controller");
-// const { verifyToken, authorizeRoles } = require("../../middlewares/authMiddleware");
+const { verifyToken, authorizeRoles } = require("../../middlewares/authMiddleware");
 
 // Apply authentication middleware to all routes
-// router.use(verifyToken);
-// router.use(authorizeRoles(["admin"]));
+router.use(verifyToken);
+router.use(authorizeRoles("admin"));
 
 // GET /api/admin/bookings - Get all bookings (with optional status filter)
 router.get("/", bookingsController.getAllBookings);

@@ -97,7 +97,7 @@ exports.holdRooms= async  (req, res ) =>{
     }
 
     const expiredAt = new Date();
-    expiredAt.setMinutes(expiredAt.getMinutes() + 10);
+    expiredAt.setMinutes(expiredAt.getMinutes() + 15);
 
     for (const roomId of roomIdsToHold) {
       await RoomHoldModel.create({

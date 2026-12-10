@@ -111,9 +111,32 @@
               </div>
             </div>
 
-            <div>
-              <label class="block text-sm font-medium mb-1">Giá cơ bản (VNĐ) *</label>
-              <input v-model.number="formData.base_price" type="number" class="input" required />
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Giá cơ bản (VNĐ) *</label>
+                <input v-model.number="formData.base_price" type="number" class="input" required />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Giá sàn (VNĐ)</label>
+                <input v-model.number="formData.floor_price" type="number" min="0" class="input" placeholder="Không giới hạn" />
+              </div>
+            </div>
+
+            <div class="border rounded-lg p-4 bg-gray-50 space-y-3">
+              <label class="flex items-center font-medium">
+                <input v-model="formData.auto_discount_enabled" type="checkbox" class="mr-2" />
+                <span>Bật tối ưu giá tự động khi phòng trống nhiều</span>
+              </label>
+              <div v-if="formData.auto_discount_enabled" class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Tỉ lệ phòng trống kích hoạt (%)</label>
+                  <input v-model.number="formData.vacancy_threshold" type="number" min="0" max="100" class="input" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Phần trăm giảm giá (%)</label>
+                  <input v-model.number="formData.auto_discount_percent" type="number" min="0" max="100" step="0.5" class="input" />
+                </div>
+              </div>
             </div>
 
             <div>
@@ -152,6 +175,10 @@ const formData = reactive({
   max_adult: 2,
   max_children: 0,
   base_price: 0,
+  floor_price: 0,
+  auto_discount_enabled: true,
+  vacancy_threshold: 70,
+  auto_discount_percent: 10,
   is_active: true,
 });
 
@@ -191,7 +218,11 @@ const handleEdit = (roomType: any) => {
     max_occupancy: roomType.max_occupancy,
     max_adult: roomType.max_adult,
     max_children: roomType.max_children,
-    base_price: roomType.base_price,
+    base_price: Number(roomType.base_price),
+    floor_price: Number(roomType.floor_price || 0),
+    auto_discount_enabled: roomType.auto_discount_enabled !== false,
+    vacancy_threshold: Number(roomType.vacancy_threshold ?? 70),
+    auto_discount_percent: Number(roomType.auto_discount_percent ?? 10),
     is_active: roomType.is_active,
   });
   showCreateModal.value = true;
@@ -251,6 +282,10 @@ const closeModal = () => {
     max_adult: 2,
     max_children: 0,
     base_price: 0,
+    floor_price: 0,
+    auto_discount_enabled: true,
+    vacancy_threshold: 70,
+    auto_discount_percent: 10,
     is_active: true,
   });
 };

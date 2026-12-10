@@ -1,6 +1,7 @@
 const OrderModel = require("../../models/order.model");
 const BookingModel = require("../../models/booking.model");
 const BookingServiceModel = require("../../models/bookingService.model");
+const RoomTypeModel = require("../../models/roomType.model");
 const RoomModel = require("../../models/room.model");
 const RoomHoldModel = require("../../models/roomHold.model");
 const ServiceModel = require("../../models/roomService.model");
@@ -61,7 +62,7 @@ exports.confirm = async (req , res ) =>  {
         });
     }
     const expiredAt = new Date();
-    expiredAt.setMinutes(expiredAt.getMinutes() + 10);
+    expiredAt.setMinutes(expiredAt.getMinutes() + 15);
     let order = await OrderModel.create({
         order_code:Number (String (Date.now()).slice(-6)),
         user_id: userId,
@@ -86,7 +87,15 @@ exports.confirm = async (req , res ) =>  {
     let roomHolds = [];
 let roomIds = [];
     for (const roomRq of rooms ) {
-      const {room_type_id, quantity, services = []} = roomRq;
+      const {room_type_id, quantity, services = [], applied_promotion_ids = []} = roomRq;
+      const roomType = await RoomTypeModel.findById(room_type_id);
+      const { vacancyRate } = await RoomModel.countAvailabilityByRoomType(
+        room_type_id,
+        startDate,
+        endDate,
+        userId
+      );
+      const includedServiceIds = await ServiceModel.findIncludedServiceIds(room_type_id);
 
       for (let i = 0; i < quantity; i++) {
         let bestRoomId = await getBestRoomId(room_type_id, startDate , endDate,userId, roomIds);
@@ -115,52 +124,88 @@ let roomIds = [];
         roomIds.push(bestRoomId);
         const nights = Math.ceil((endDate - startDate) / ( 1000* 60*60*24));
         const basePriceRow = await RoomModel.findRoomBasePrice(bestRoomId);
-        const bestPrice  = basePriceRow[0].base_price;
-        let totalPricee = bestPrice * nights;
-        const promotions = await PromotionModel.findPromotionRoomTypeId(room_type_id);
-        const appliedPromotions = [];
-        
-        for (const {discount_value,type_name } of promotions ) {
-          if (type_name === "Giảm giá phần trăm" ) {
-            const discount = Math.ceil((discount_value* totalPricee) / 100);
-            totalPricee -= discount;
-            appliedPromotions.push({type: type_name, value :`${discount_value}%` });
-          }else if (type_name === " Giam gia co dinh ") {
-            totalPricee -= discount_value;
-            appliedPromotions.push({type: type_name, value :`${discount_value}VNĐ` });
-          }
-        }
-        totalPricee = Math.max(0,totalPricee);
-        
-        // Tính tổng giá dịch vụ trước khi tạo booking
+        const bestPrice = Number(basePriceRow[0].base_price);
+        const floorPrice = Number(roomType?.floor_price || 0);
+        const autoDiscountEnabled = roomType?.auto_discount_enabled !== false;
+        const vacancyThreshold = Number(roomType?.vacancy_threshold ?? 70);
+        const autoDiscountPercent = Number(roomType?.auto_discount_percent ?? 10);
+        const shouldDiscount = autoDiscountEnabled && vacancyRate * 100 > vacancyThreshold;
+        const discountedNightly = shouldDiscount
+          ? Math.floor(bestPrice * (1 - autoDiscountPercent / 100))
+          : bestPrice;
+        const effectiveNightly = Math.max(floorPrice, discountedNightly);
+        const roomCost = effectiveNightly * nights;
+
         let totalServicePrice = 0;
-        for (const {service_id, quantity } of services ) {
+        const validServices = [];
+        for (const {service_id, quantity: svcQty } of services ) {
           const [service] = await ServiceModel.findByIdAndActive(service_id);
           if (service) {
-            totalServicePrice += quantity * service.price;
+            const isIncluded = includedServiceIds.has(service.service_id);
+            const unitPrice = isIncluded ? 0 : Number(service.price);
+            totalServicePrice += svcQty * unitPrice;
+            validServices.push({ service, quantity: svcQty, unitPrice });
           }
         }
-        
-        // Tổng tiền = tiền phòng + tiền dịch vụ
-        const totalWithServices = totalPricee + totalServicePrice;
+
+        const totalBeforeDiscount = roomCost + totalServicePrice;
+        const promotions = await PromotionModel.findPromotionRoomTypeId(room_type_id);
+        const promoMap = new Map();
+        for (const p of promotions) {
+          promoMap.set(p.promotion_id, p);
+        }
+        for (const promo_id of applied_promotion_ids) {
+          if (!promoMap.has(promo_id)) {
+            const p = await PromotionModel.findById(promo_id);
+            if (p && p.is_active) promoMap.set(p.promotion_id, p);
+          }
+        }
+
+        let bestPromo = null;
+        let bestDiscount = 0;
+        for (const promo of promoMap.values()) {
+          const promoType = (promo.promotion_type || promo.type_name || "").toLowerCase();
+          const val = Number(promo.discount_value || 0);
+          let discount = 0;
+          if (promoType === "percentage" || promoType.includes("%") || promoType.includes("phần trăm")) {
+            discount = Math.floor((totalBeforeDiscount * val) / 100);
+          } else if (promoType === "fixed_amount" || promoType.includes("cố định")) {
+            discount = val;
+          }
+          if (discount > bestDiscount) {
+            bestDiscount = discount;
+            bestPromo = promo;
+          }
+        }
+
+        const appliedPromotions = bestPromo
+          ? [{
+              promotion_id: bestPromo.promotion_id,
+              type: bestPromo.promotion_type || bestPromo.type_name,
+              value: `${bestPromo.discount_value}`,
+              discount_amount: bestDiscount,
+            }]
+          : [];
+
+        const floorTotal = floorPrice * nights;
+        const totalWithServices = Math.max(
+          floorTotal,
+          Math.floor(totalBeforeDiscount - bestDiscount)
+        );
         
         const booking = { ... initBooking , room_id: bestRoomId, total_price : totalWithServices};
         const bookingResult = await BookingModel.create(booking);
         bookingIds.push(bookingResult.booking_id);
         
-        // Tạo các booking service
         const servicesResults = [];
-        for (const {service_id, quantity } of services ) {
-          const [service] = await ServiceModel.findByIdAndActive(service_id);
-          if (!service) continue;
-
+        for (const { service, quantity: svcQty, unitPrice } of validServices ) {
           const bookingService = {
             booking_id: bookingResult.booking_id,
             service_id: service.service_id,
-            quantity,
-            price: service.price,
+            quantity: svcQty,
+            price: unitPrice,
           }
-            const bsResult = await BookingServiceModel.create(bookingService);
+          const bsResult = await BookingServiceModel.create(bookingService);
           bookingServiceIds.push(bsResult.booking_service_id);
           servicesResults.push({
             service_id: service.service_id,
@@ -168,8 +213,7 @@ let roomIds = [];
             quantity: bsResult.quantity,
             price: bsResult.price,
           });
-        
-      }
+        }
       amount += totalWithServices;
       bookingResult.services = servicesResults;
         bookingResult.applied_promotions = appliedPromotions;

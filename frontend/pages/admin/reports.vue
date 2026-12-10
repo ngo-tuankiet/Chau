@@ -323,8 +323,85 @@ onMounted(() => {
 });
 
 const exportReport = () => {
-  console.log('Exporting report...');
-  alert('Chức năng xuất Excel đang được phát triển');
+  const esc = (v: any) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  const bookingRows = detailedBookings.value
+    .map(
+      (b) => `<tr>
+        <td>#${esc(b.id)}</td>
+        <td>${esc(b.date)}</td>
+        <td>${esc(b.customer)}</td>
+        <td>${esc(b.roomType)}</td>
+        <td>${esc(b.roomPrice)}</td>
+        <td>${esc(b.servicePrice)}</td>
+        <td>${esc(b.total)}</td>
+        <td>${esc(b.status)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const roomTypeRows = roomTypeRevenue.value
+    .map(
+      (r) => `<tr><td>${esc(r.type)}</td><td>${esc(r.amount)}</td></tr>`
+    )
+    .join('');
+
+  const serviceRows = topServices.value
+    .map(
+      (s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.count)}</td><td>${esc(s.revenue)}</td></tr>`
+    )
+    .join('');
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+    <head><meta charset="UTF-8"></head>
+    <body>
+      <h2>Báo cáo doanh thu (${esc(dateFrom.value)} - ${esc(dateTo.value)})</h2>
+      <table border="1">
+        <tr><th>Tổng doanh thu</th><th>Doanh thu phòng</th><th>Doanh thu dịch vụ</th><th>Tổng đơn</th><th>Giá trị TB/đơn</th></tr>
+        <tr>
+          <td>${esc(stats.value.totalRevenue)}</td>
+          <td>${esc(stats.value.roomRevenue)}</td>
+          <td>${esc(stats.value.serviceRevenue)}</td>
+          <td>${esc(stats.value.totalBookings)}</td>
+          <td>${esc(stats.value.avgBookingValue)}</td>
+        </tr>
+      </table>
+      <br/>
+      <h3>Doanh thu theo loại phòng</h3>
+      <table border="1">
+        <tr><th>Loại phòng</th><th>Doanh thu (VNĐ)</th></tr>
+        ${roomTypeRows}
+      </table>
+      <br/>
+      <h3>Dịch vụ phổ biến</h3>
+      <table border="1">
+        <tr><th>Dịch vụ</th><th>Số lượt</th><th>Doanh thu (VNĐ)</th></tr>
+        ${serviceRows}
+      </table>
+      <br/>
+      <h3>Chi tiết đơn đặt phòng</h3>
+      <table border="1">
+        <tr><th>Mã đơn</th><th>Ngày nhận</th><th>Khách hàng</th><th>Loại phòng</th><th>Tiền phòng</th><th>Tiền dịch vụ</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
+        ${bookingRows}
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `bao-cao-doanh-thu-${dateFrom.value || 'all'}_${dateTo.value || 'all'}.xls`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };
 
 const formatPrice = (price: number) => {
