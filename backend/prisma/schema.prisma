@@ -349,3 +349,14 @@ enum promotion_type {
   fixed_amount
   free_service
 }
+
+model contacts {
+  contact_id Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  email      String   @db.VarChar(100)
+  phone      String?  @db.VarChar(20)
+  subject    String   @default("other") @db.VarChar(50)
+  message    String   @db.Text
+  status     String   @default("unread") @db.VarChar(20)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+}

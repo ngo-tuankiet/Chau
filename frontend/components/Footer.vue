@@ -35,7 +35,14 @@
             </li>
             <li class="flex items-center">
               <Icon name="mdi:map-marker" class="mr-2" />
-              <span>123 Đường ABC, TP.HCM</span>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=236B+L%C3%AA+V%C4%83n+S%E1%BB%B9+Ph%C6%B0%E1%BB%9Dng+T%C3%A2n+S%C6%A1n+H%C3%B2a+TP.+H%E1%BB%93+Ch%C3%AD+Minh"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-white underline"
+              >
+                236B Lê Văn Sỹ, Phường Tân Sơn Hòa, TP.HCM
+              </a>
             </li>
           </ul>
         </div>

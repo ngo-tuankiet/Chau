@@ -98,6 +98,18 @@
             Báo cáo
           </NuxtLink>
         </li>
+        <li>
+          <NuxtLink
+            to="/admin/contacts"
+            class="sidebar-link"
+            :class="{
+              'sidebar-link-active': $route.path.startsWith('/admin/contacts'),
+            }"
+          >
+            <Icon name="mdi:email-outline" class="mr-2" />
+            Liên hệ
+          </NuxtLink>
+        </li>
         <li class="pt-4 border-t">
           <NuxtLink to="/" class="sidebar-link text-primary-600">
             <Icon name="mdi:home" class="mr-2" />

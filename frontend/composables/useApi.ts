@@ -290,5 +290,23 @@ export const useApi = () => {
       method: 'PUT',
       body: { imageId },
     }),
+
+    submitContact: (data: any) => apiCall('/contacts', {
+      method: 'POST',
+      body: data,
+    }),
+
+    adminGetContacts: () => apiCall('/admin/contacts', {
+      method: 'GET',
+    }),
+
+    adminUpdateContactStatus: (id: number, status: string) => apiCall(`/admin/contacts/${id}/status`, {
+      method: 'PATCH',
+      body: { status },
+    }),
+
+    adminDeleteContact: (id: number) => apiCall(`/admin/contacts/${id}`, {
+      method: 'DELETE',
+    }),
   };
 };
