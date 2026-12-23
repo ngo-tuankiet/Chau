@@ -177,8 +177,17 @@ const loading = ref(true);
 
 const selectedImage = ref('');
 
-const checkIn = ref((route.query.checkIn as string) || '');
-const checkOut = ref((route.query.checkOut as string) || '');
+const getLocalDateStr = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const checkIn = ref((route.query.checkIn as string) || getLocalDateStr(0));
+const checkOut = ref((route.query.checkOut as string) || getLocalDateStr(1));
 const quantity = ref(Number(route.query.quantity) || 1);
 const adults = ref(Number(route.query.adults) || 2);
 const children = ref(route.query.children !== undefined ? Number(route.query.children) : 0);
@@ -219,10 +228,7 @@ onMounted(() => {
   fetchRoomDetails();
 });
 
-const minDate = computed(() => {
-  const today = new Date();
-  return today.toISOString().split('T')[0];
-});
+const minDate = computed(() => getLocalDateStr(0));
 
 const totalNights = computed(() => {
   if (!checkIn.value || !checkOut.value) return 0;

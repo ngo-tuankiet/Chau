@@ -42,11 +42,7 @@
         >
           <div class="flex gap-6">
             <img
-              :src="
-                roomBooking.room.images && roomBooking.room.images.length > 0
-                  ? roomBooking.room.images[0].image_url
-                  : '/placeholder-room.jpg'
-              "
+              :src="getRoomImageUrl(roomBooking.room.images)"
               :alt="roomBooking.room.type_name"
               class="w-48 h-32 object-cover rounded-lg"
             />
@@ -489,31 +485,47 @@ const removePromoCode = () => {
   bookingStore.setPromotion(null);
 };
 
-// Lấy dữ liệu từ API preview thay vì mock
+const getRoomImageUrl = (images?: any[]) => {
+  const fallback = 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800';
+  if (!images || images.length === 0) return fallback;
+  const primary = images.find((img: any) => img.is_primary === true || img.is_primary === 1) || images[0];
+  const url = primary?.image_url;
+  if (!url) return fallback;
+  return url.startsWith('http') ? url : `http://localhost:3000${url}`;
+};
+
 const roomsPreview = computed(() => {
   if (!bookingStore.previewData || !bookingStore.previewData.rooms) {
     return [];
   }
 
-  return bookingStore.previewData.rooms.map((room: any) => ({
-    room_type_id: room.room_type_id,
-    quantity: room.quantity,
-    room: {
+  return bookingStore.previewData.rooms.map((room: any) => {
+    const totalRoomPrice = Number(room.total_room_price) || 0;
+    const servicePrice = Number(room.service_price) || 0;
+    const totalAfterDiscount =
+      room.total_price_after_discount !== undefined && room.total_price_after_discount !== null
+        ? Number(room.total_price_after_discount) || 0
+        : totalRoomPrice + servicePrice;
+    return {
       room_type_id: room.room_type_id,
-      type_name: room.type_name,
-      description: room.description,
-      base_price: room.base_price,
-      images: room.images || [],
-    },
-    totalRoomPrice: room.total_room_price,
-    nights: room.nights,
-    services: room.services || [],
-    available_services: room.available_services || [],
-    applied_promotions: room.applied_promotions || [],
-    available_promotions: room.available_promotions || [],
-    service_price: room.service_price || 0,
-    total_price_after_discount: room.total_price_after_discount,
-  }));
+      quantity: Number(room.quantity) || 1,
+      room: {
+        room_type_id: room.room_type_id,
+        type_name: room.type_name,
+        description: room.description,
+        base_price: Number(room.base_price) || 0,
+        images: room.images || [],
+      },
+      totalRoomPrice,
+      nights: Number(room.nights) || 1,
+      services: room.services || [],
+      available_services: room.available_services || [],
+      applied_promotions: room.applied_promotions || [],
+      available_promotions: room.available_promotions || [],
+      service_price: servicePrice,
+      total_price_after_discount: totalAfterDiscount,
+    };
+  });
 });
 
 // Danh sách dịch vụ khách sạn
@@ -545,33 +557,26 @@ const totalBeforeDiscount = computed(() => {
 
 const totalDiscount = computed(() => {
   if (!bookingStore.previewData) return 0;
-  // Tính tổng giảm giá từ tất cả các phòng
   const totalAfterPromo = roomsPreview.value.reduce(
-    (sum, room) => sum + room.total_price_after_discount,
+    (sum, room) => sum + (Number(room.total_price_after_discount) || 0),
     0
   );
   const roomTotal = roomsPreview.value.reduce(
-    (sum, room) => sum + room.totalRoomPrice + (room.service_price || 0),
+    (sum, room) => sum + (Number(room.totalRoomPrice) || 0) + (Number(room.service_price) || 0),
     0
   );
-  const roomDiscount = roomTotal - totalAfterPromo;
-
-  // Cộng thêm giảm giá từ promo code (nếu có)
-  const promoDiscount = appliedPromotion.value?.discount_amount || 0;
-
+  const roomDiscount = Math.max(0, roomTotal - totalAfterPromo);
+  const promoDiscount = Number(appliedPromotion.value?.discount_amount) || 0;
   return roomDiscount + promoDiscount;
 });
 
 const totalAfterDiscount = computed(() => {
   if (!bookingStore.previewData) return 0;
   const base =
-    (bookingStore.previewData.total_amount || 0) +
-    selectedHotelServicesTotal.value;
-
-  // Trừ thêm discount từ promo code
-  const promoDiscount = appliedPromotion.value?.discount_amount || 0;
-
-  return base - promoDiscount;
+    (Number(bookingStore.previewData.total_amount) || 0) +
+    (Number(selectedHotelServicesTotal.value) || 0);
+  const promoDiscount = Number(appliedPromotion.value?.discount_amount) || 0;
+  return Math.max(0, base - promoDiscount);
 });
 
 const updateHotelServices = () => {

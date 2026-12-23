@@ -130,23 +130,31 @@ exports.deactivate = async (room_type_id) => {
   });
 };
 exports.deleteRoomType = async (room_type_id) => {
-const roomType = await prisma.rooms.findMany ({
-  where: {room_type_id : Number (room_type_id )},
-  include : {bookings: true },
-
-});
-if (!roomType) {
+  const id = Number(room_type_id);
+  const roomType = await prisma.room_types.findUnique({
+    where: { room_type_id: id },
+    include: {
+      rooms: {
+        include: { bookings: true },
+      },
+    },
+  });
+  if (!roomType) {
     throw new Error("Không tìm thấy loại phòng");
   }
-let hasBooking = false ;
-for (const r of roomType.rooms){
-  if (r.bookings.length  > 0 ) {
-    hasBooking= true ;
-    break;
+  const hasBooking = roomType.rooms.some((r) => r.bookings.length > 0);
+  if (hasBooking) {
+    throw new Error("Không thể xoá loại phòng vì có booking liên quan");
   }
-}
-if (hasBooking )     throw new Error("Không thể xoá loại phòng vì có booking liên quan");
-return prisma.room_types.delete({
-  where: {room_type_id : Number (room_type_id)}
-});
+  const roomIds = roomType.rooms.map((r) => r.room_id);
+  return prisma.$transaction(async (tx) => {
+    if (roomIds.length > 0) {
+      await tx.room_hold.deleteMany({ where: { room_id: { in: roomIds } } });
+      await tx.rooms.deleteMany({ where: { room_id: { in: roomIds } } });
+    }
+    await tx.room_type_images.deleteMany({ where: { room_type_id: id } });
+    await tx.room_services.deleteMany({ where: { room_type_id: id } });
+    await tx.room_promotions.deleteMany({ where: { room_type_id: id } });
+    return tx.room_types.delete({ where: { room_type_id: id } });
+  });
 };

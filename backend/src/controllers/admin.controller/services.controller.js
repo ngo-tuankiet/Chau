@@ -109,13 +109,22 @@ exports.updateService = async (req, res) => {
 
 exports.deleteService = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    await prisma.services.delete({
-      where: {
-        service_id: parseInt(id),
-      },
+    const serviceId = parseInt(req.params.id);
+    const usedInBooking = await prisma.booking_services.findFirst({
+      where: { service_id: serviceId },
     });
+    if (usedInBooking) {
+      return res.status(400).json({
+        statusCode: 400,
+        message: "Không thể xóa dịch vụ đang được sử dụng trong đơn đặt phòng",
+        data: null,
+      });
+    }
+
+    await prisma.$transaction([
+      prisma.room_services.deleteMany({ where: { service_id: serviceId } }),
+      prisma.services.delete({ where: { service_id: serviceId } }),
+    ]);
 
     return res.status(200).json({
       statusCode: 200,
@@ -126,7 +135,7 @@ exports.deleteService = async (req, res) => {
     console.error("Lỗi khi xóa service:", error);
     return res.status(500).json({
       statusCode: 500,
-      message: "Lỗi hệ thống",
+      message: error.message || "Lỗi hệ thống",
       data: null,
     });
   }

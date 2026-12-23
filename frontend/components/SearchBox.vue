@@ -81,18 +81,24 @@ const props = withDefaults(defineProps<Props>(), {
 const router = useRouter();
 const route = useRoute();
 
+const getLocalDateStr = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 const searchForm = reactive({
-  checkIn: (route.query.checkIn as string) || '',
-  checkOut: (route.query.checkOut as string) || '',
+  checkIn: (route.query.checkIn as string) || getLocalDateStr(0),
+  checkOut: (route.query.checkOut as string) || getLocalDateStr(1),
   adults: Number(route.query.adults) || 2,
   children: Number(route.query.children) || 0,
   quantity: Number(route.query.quantity) || 1,
 });
 
-const minDate = computed(() => {
-  const today = new Date();
-  return today.toISOString().split('T')[0];
-});
+const minDate = computed(() => getLocalDateStr(0));
 
 const handleSearch = () => {
   router.push({

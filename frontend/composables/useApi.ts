@@ -171,7 +171,7 @@ export const useApi = () => {
     }),
 
     updateRoomType: (id: number, data: any) => apiCall(`/admin/room-types/${id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: data,
     }),
 

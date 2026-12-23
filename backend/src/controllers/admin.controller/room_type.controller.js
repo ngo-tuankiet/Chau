@@ -340,17 +340,16 @@ exports.deactivateRoomType = async (req , res ) => {
   }
 };
 
-exports.deleteRoomType = async (req, res ) => {
+exports.deleteRoomType = async (req, res) => {
   try {
-const id = Number (req.params.id);
-    if (!Number.isInteger(id) || id < 0 ) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ statusCode: 400, message: "ID không hợp lệ" });
-    }  
-    const deleted =await RoomTypeModel.deleteRoomType(id);
-   return res.status(200).json({ statusCode: 200, message: "Xoá loại thành công", data: updated });
-
-  }catch (error) {
-  return res.status(500).json({ statusCode: 500, message: error.message || "Lỗi server" });
-
+    }
+    const deleted = await RoomTypeModel.deleteRoomType(id);
+    return res.status(200).json({ statusCode: 200, message: "Xoá loại phòng thành công", data: deleted });
+  } catch (error) {
+    const status = error.message?.includes("booking") ? 400 : error.message?.includes("Không tìm thấy") ? 404 : 500;
+    return res.status(status).json({ statusCode: status, message: error.message || "Lỗi server" });
   }
-}
+};
